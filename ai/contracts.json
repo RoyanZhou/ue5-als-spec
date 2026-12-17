@@ -1,0 +1,1786 @@
+{
+  "schema_version": "2.0",
+  "system_id": "ue5_als_locomotion",
+  "system_role": "locomotion_core",
+  "composition_mode": "component_plus_anim_layer",
+  "interfaces": {
+    "components": [
+      {
+        "id": "cmp.character",
+        "class": "BP_LyraCharacter",
+        "parent_class": "ACharacter",
+        "owner_module": "CORE01",
+        "asset": "${CHAR_BP}",
+        "attach_to": "Spawn or possess as the sole player character",
+        "required_owner_components": [
+          "CapsuleComponent",
+          "CharacterMovementComponent",
+          "SkeletalMeshComponent",
+          "SpringArmComponent",
+          "CameraComponent"
+        ],
+        "ownership": "Course character owns input/pose profile and gait dispatch, movement stays in native CharacterMovementComponent. Addons attach to the same Character.",
+        "optional": false
+      },
+      {
+        "id": "cmp.character_movement",
+        "class": "CharacterMovementComponent",
+        "owner_module": "CORE01",
+        "attach_to": "BP_LyraCharacter inherited CharMoveComp",
+        "required_owner_components": [
+          "CapsuleComponent",
+          "SkeletalMeshComponent"
+        ],
+        "optional": false
+      },
+      {
+        "id": "cmp.weapon.pistol",
+        "name": "Pistol",
+        "class": "SkeletalMeshComponent",
+        "owner_module": "OPT01",
+        "attach_to": "${CHAR_BP}.Mesh",
+        "required_owner_components": [
+          "SkeletalMeshComponent"
+        ],
+        "parent_socket": "PistolUnEquipe",
+        "asset_id": "opt.weapon.pistol.mesh",
+        "optional": true
+      },
+      {
+        "id": "cmp.weapon.rifle",
+        "name": "Rifle",
+        "class": "SkeletalMeshComponent",
+        "owner_module": "OPT01",
+        "attach_to": "${CHAR_BP}.Mesh",
+        "required_owner_components": [
+          "SkeletalMeshComponent"
+        ],
+        "parent_socket": "RifleUnEquipe",
+        "asset_id": "opt.weapon.rifle.mesh",
+        "optional": true
+      },
+      {
+        "id": "cmp.weapon.pistol_widget",
+        "name": "PistolWidget",
+        "class": "WidgetComponent",
+        "owner_module": "OPT05",
+        "attach_to": "${CHAR_BP}.Pistol",
+        "required_owner_components": [
+          "Pistol"
+        ],
+        "parent_socket": "Widget",
+        "asset_id": "opt25.widget.pistol_ui",
+        "optional": true
+      },
+      {
+        "id": "cmp.weapon.rifle_widget",
+        "name": "RifleWidget",
+        "class": "WidgetComponent",
+        "owner_module": "OPT05",
+        "attach_to": "${CHAR_BP}.Rifle",
+        "required_owner_components": [
+          "Rifle"
+        ],
+        "parent_socket": "Widget",
+        "asset_id": "opt25.widget.rifle_ui",
+        "optional": true
+      },
+      {
+        "id": "cmp.player_vitals_display",
+        "owner_module": "OPT06",
+        "optional": true,
+        "attach_to": "Character adapter",
+        "required_owner_components": [
+          "SkeletalMeshComponent"
+        ],
+        "components": {
+          "HealthBar": {
+            "class": "StaticMeshComponent",
+            "socket": "HealthBar",
+            "material_scalar": "HealthPercent",
+            "range": [
+              0,
+              100
+            ]
+          },
+          "ShieldWidget": {
+            "class": "WidgetComponent",
+            "parent": "HealthBar",
+            "space": "World",
+            "class_binding": "WBP_shiled",
+            "widget_method": "BPI_Widgets.UpdateShield"
+          }
+        },
+        "sockets": {
+          "HealthBar": "${BONE_UPPER_BODY}",
+          "Helmet": "${BONE_HEAD}",
+          "TorchHolder": "${BONE_HEAD}",
+          "Torch": "${BONE_HEAD}",
+          "TorchLight": "${BONE_HEAD}",
+          "PistolHolster": "${BONE_HOLSTER_R}"
+        },
+        "course_owner": "BP_LyraCharacter",
+        "stat_owner": "Character in the course. A composition adapter can forward all vitals mutations to a single ActorComponent."
+      },
+      {
+        "id": "cmp.item_pickup_presentation",
+        "owner_module": "OPT06",
+        "optional": true,
+        "attach_to": "BP_Item.DefaultSceneRoot",
+        "components": {
+          "Pad": "StaticMeshComponent",
+          "Weapon": "SkeletalMeshComponent",
+          "Niagara": "NiagaraComponent",
+          "Capsule": "CapsuleComponent"
+        },
+        "trigger": "Capsule.OnComponentBeginOverlap",
+        "dispatch_interface": "BPI_Character",
+        "niagara": {
+          "asset": "NS_Item",
+          "parameter": "User.GunPad_Color",
+          "type": "LinearColor"
+        }
+      },
+      {
+        "id": "cmp.jungle_spline_pcg",
+        "owner_module": "OPT07",
+        "optional": true,
+        "attach_to": "BP_JungleSpline",
+        "components": {
+          "Spline": {
+            "class": "SplineComponent",
+            "closed_loop": true
+          },
+          "PCG": {
+            "class": "PCGComponent",
+            "graph": "PCG_Jungle",
+            "scope": "Self"
+          }
+        },
+        "actor_tags": [
+          "Jungle"
+        ],
+        "landscape_input": "Landscape",
+        "landscape_weight": {
+          "attribute": "Layer_7_no_plants",
+          "type": "Float",
+          "exclude_above": 0.1
+        }
+      },
+      {
+        "id": "cmp.road_spline_pcg",
+        "owner_module": "OPT07",
+        "optional": true,
+        "attach_to": "BP_Road",
+        "components": {
+          "Spline": {
+            "class": "SplineComponent",
+            "closed_loop": false
+          },
+          "PCG": {
+            "class": "PCGComponent",
+            "graph": "PCG_Road",
+            "scope": "Self"
+          }
+        },
+        "landscape_input": "Landscape",
+        "point_input": "PCGS_RoadSample.Points"
+      },
+      {
+        "id": "cmp.kraken_character",
+        "owner_module": "OPT08",
+        "optional": true,
+        "attach_to": "BP_Kraken",
+        "components": {
+          "CapsuleComponent": "Character root and navigation body",
+          "Mesh": "Animated skeletal collision and contact damage source",
+          "Sphere": "Proximity overlap and widget visibility source",
+          "CharacterMovementComponent": "Enemy movement only"
+        },
+        "controller": "AIC_Kraken",
+        "blackboard": "BB_Kraken",
+        "blackboard_keys": {
+          "Player": {
+            "type": "Object",
+            "base_class": "${PLAYER_CLASS}"
+          },
+          "IsKrakenDead": {
+            "type": "Bool",
+            "default": false
+          }
+        }
+      }
+    ],
+    "blueprint_or_cpp_interfaces": [
+      {
+        "id": "bpi.animation",
+        "name": "BPI_AnimationBlueprintInteraface",
+        "owner_module": "CORE01",
+        "asset": "/Game/ALS/Interfaces/BPI_AnimationBlueprintInteraface",
+        "implementation": "ABP_Base",
+        "methods": [
+          {
+            "name": "Recieve Equiped Gun",
+            "inputs": [
+              {
+                "name": "EquipedGun",
+                "type": "E_Guns"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "Recieve Current Gate",
+            "owner_module": "CORE02",
+            "inputs": [
+              {
+                "name": "Gate",
+                "type": "E_Gate"
+              }
+            ],
+            "outputs": []
+          }
+        ],
+        "optional": false
+      },
+      {
+        "id": "bpi.weapon_widgets",
+        "name": "BPI_Widgets",
+        "asset": "/Game/UI/Interfaces/BPI_Widgets",
+        "owner_module": "OPT05",
+        "methods": [
+          {
+            "name": "UpdateBulletAmount",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "UpdateClipsAmount",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          }
+        ],
+        "optional": true
+      },
+      {
+        "id": "bpi.player_vitals_and_pickups",
+        "owner_module": "OPT06",
+        "optional": true,
+        "name": "BPI_Character",
+        "consumers": [
+          "OPT06",
+          "OPT08"
+        ],
+        "methods": [
+          {
+            "name": "IncreaseHealth",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "DecreaseHealth",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "IncreaseShield",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "IncreasePistolClip",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Integer"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "IncreaseRifleClip",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Integer"
+              }
+            ],
+            "outputs": []
+          }
+        ]
+      },
+      {
+        "id": "bpi.kraken_combat",
+        "owner_module": "OPT08",
+        "optional": true,
+        "name": "BPI_Kraken",
+        "consumers": [
+          "OPT08"
+        ],
+        "methods": [
+          {
+            "name": "Damage",
+            "inputs": [
+              {
+                "name": "HitBoneName",
+                "type": "Name"
+              },
+              {
+                "name": "ImpactLocation",
+                "type": "Vector"
+              }
+            ],
+            "outputs": []
+          },
+          {
+            "name": "Attack",
+            "inputs": [],
+            "outputs": []
+          }
+        ]
+      },
+      {
+        "id": "bpi.kraken_health_display",
+        "owner_module": "OPT08",
+        "optional": true,
+        "name": "BPI_KrakenHealthBar",
+        "consumers": [
+          "OPT08"
+        ],
+        "methods": [
+          {
+            "name": "UpdateHealth",
+            "inputs": [
+              {
+                "name": "Health",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          }
+        ],
+        "input_constraints": {
+          "Health": [
+            0,
+            1
+          ]
+        }
+      }
+    ],
+    "anim_hooks": [
+      {
+        "id": "anim.host.base",
+        "kind": "anim_blueprint_host",
+        "name": "ABP_Base",
+        "owner_module": "CORE01",
+        "asset": "${ABP_ASSET}",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "skeleton": "${SKELETON}",
+        "optional": false
+      },
+      {
+        "id": "anim.interface.lyra",
+        "kind": "anim_layer_interface",
+        "name": "ALI_Lyra",
+        "owner_module": "CORE02",
+        "asset": "/Game/ALS/Interfaces/ALI_Lyra",
+        "provider": "${LAYER_PARENT}",
+        "children": [
+          "${ABP_LAYER_UNARMED}",
+          "${ABP_LAYER_PISTOL}",
+          "${ABP_LAYER_RIFLE}"
+        ],
+        "layer_group": "Default",
+        "methods": [
+          {
+            "name": "IdleLayer",
+            "owner_module": "CORE02",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Result",
+                "type": "local Pose"
+              }
+            ]
+          },
+          {
+            "name": "CycleLayer",
+            "owner_module": "CORE02",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Result",
+                "type": "local Pose"
+              }
+            ]
+          },
+          {
+            "name": "StartLayer",
+            "owner_module": "CORE04",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Result",
+                "type": "local Pose"
+              }
+            ]
+          },
+          {
+            "name": "StopLayer",
+            "owner_module": "CORE04",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Result",
+                "type": "local Pose"
+              }
+            ]
+          },
+          {
+            "name": "PivotLayer",
+            "owner_module": "CORE05",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Result",
+                "type": "local Pose"
+              }
+            ]
+          }
+        ],
+        "optional": false
+      },
+      {
+        "id": "anim.layer.idle",
+        "kind": "linked_anim_layer",
+        "interface": "ALI_Lyra",
+        "name": "IdleLayer",
+        "owner_module": "CORE02",
+        "insertion_order": "Inside the matching ground locomotion state before host inertialization",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "blend_setting_scope": "ABP_Layers only in course evidence. Host value unobserved.",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "provider": "${LAYER_PARENT}",
+        "default_fallback": "Linked Unarmed provider",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.cycle",
+        "kind": "linked_anim_layer",
+        "interface": "ALI_Lyra",
+        "name": "CycleLayer",
+        "owner_module": "CORE02",
+        "insertion_order": "Inside the matching ground locomotion state before host inertialization",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "blend_setting_scope": "ABP_Base and ABP_Layers",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.start",
+        "kind": "linked_anim_layer",
+        "interface": "ALI_Lyra",
+        "name": "StartLayer",
+        "owner_module": "CORE04",
+        "insertion_order": "Inside the matching ground locomotion state before host inertialization",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "blend_setting_scope": "ABP_Base and ABP_Layers",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.stop",
+        "kind": "linked_anim_layer",
+        "interface": "ALI_Lyra",
+        "name": "StopLayer",
+        "owner_module": "CORE04",
+        "insertion_order": "Inside the matching ground locomotion state before host inertialization",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "blend_setting_scope": "ABP_Base and ABP_Layers",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.pivot",
+        "kind": "linked_anim_layer",
+        "interface": "ALI_Lyra",
+        "name": "PivotLayer",
+        "owner_module": "CORE05",
+        "insertion_order": "Inside the matching ground locomotion state before host inertialization",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "blend_setting_scope": "ABP_Base and ABP_Layers",
+        "optional": false
+      },
+      {
+        "id": "anim.slot.traversal_fullbody",
+        "kind": "montage_slot",
+        "name": "DefaultGroup.FullBody",
+        "owner_module": "CORE10",
+        "insertion_order": "after_locomotion_and_upperbody_before_output_pose",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "mount_only": true,
+        "hook": "HOOK:ExternalTraversalPose",
+        "optional": false
+      },
+      {
+        "id": "anim.slot.combat_upperbody",
+        "kind": "montage_slot",
+        "name": "DefaultGroup.UpperBody",
+        "owner_module": "CORE10",
+        "insertion_order": "after_locomotion_before_traversal",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "mount_only": true,
+        "branch_bone": "${BONE_UPPER_BODY}",
+        "hook": "HOOK:ExternalCombatPose",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_start",
+        "kind": "linked_anim_layer",
+        "name": "JumpStartLayer",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "LocomotionSM.JumpStart output",
+        "default_fallback": "Matching jump phase on the Unarmed linked child",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_start_loop",
+        "kind": "linked_anim_layer",
+        "name": "JumpStartLoopLayer",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "LocomotionSM.JumpStartLoop output",
+        "default_fallback": "Matching jump phase on the Unarmed linked child",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_apex",
+        "kind": "linked_anim_layer",
+        "name": "JumpApexLayer",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "LocomotionSM.JumpApex output",
+        "default_fallback": "Matching jump phase on the Unarmed linked child",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_fall_loop",
+        "kind": "linked_anim_layer",
+        "name": "JumpFallLoopLayer",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "LocomotionSM.JumpFallLoop output",
+        "default_fallback": "Matching jump phase on the Unarmed linked child",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_fall_land",
+        "kind": "linked_anim_layer",
+        "name": "JumpFallLandLayer",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "LocomotionSM.JumpfallLand output",
+        "default_fallback": "Matching jump phase on the Unarmed linked child",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.jump_fall_land_recovery_additive",
+        "kind": "linked_anim_layer",
+        "name": "JumpFallLandRecoveryAdditive",
+        "owner_module": "CORE08",
+        "input_poses": [],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "Apply Additive.Additive before Inertialization",
+        "default_fallback": "Additive identity",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.layer.aim_offset",
+        "kind": "linked_anim_layer",
+        "name": "AimOffset",
+        "owner_module": "CORE09",
+        "input_poses": [
+          "InPose"
+        ],
+        "output_pose": "PoseLink",
+        "group": "Default",
+        "provider": "${LAYER_PARENT}",
+        "insertion_order": "After LocomotionSM and before recovery Apply Additive.Base",
+        "default_fallback": "Return InPose",
+        "interface": "ALI_Lyra",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "blend_in_seconds": 0.15,
+        "blend_out_seconds": 0.15,
+        "blend_profiles": "None",
+        "optional": false
+      },
+      {
+        "id": "anim.slot.weapon_preaim_additive",
+        "kind": "montage_slot",
+        "name": "ALS.FullBodyAdditivePreAim",
+        "owner_module": "OPT02",
+        "insertion_order": "After ALSUpperBody reload blend and before AimOffset",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "course_name": "ALS.FullBodyAdditivePreAim",
+        "optional": true
+      },
+      {
+        "id": "anim.slot.weapon_reload",
+        "kind": "montage_slot",
+        "name": "ALS.CourseReloadUpperBody",
+        "owner_module": "OPT02",
+        "insertion_order": "Masked overlay from LocomotionSMSaved before the pre-aim additive slot",
+        "root_motion_mode": "RootMotionFromMontagesOnly",
+        "course_name": "ALS.UpperBody",
+        "binding": "${COMBAT_RELOAD_SLOT}",
+        "optional": true
+      },
+      {
+        "id": "anim.kraken.full_body",
+        "owner_module": "OPT08",
+        "optional": true,
+        "kind": "montage_slot",
+        "name": "DefaultGroup.DefaultSlot",
+        "target": "ABP_Kraken",
+        "insertion_order": "after Lcomotion, before Output Pose",
+        "root_motion_mode": "RootMotionFromMontagesOnly"
+      }
+    ],
+    "input_contexts": [
+      {
+        "id": "imc.als",
+        "asset": "/Game/ALS/Inputs/IMC_ALS",
+        "owner_module": "CORE01",
+        "priority": 0,
+        "actions": [
+          "IA_Move",
+          "IA_Look",
+          "IA_Aim",
+          "IA_SwitchWeapon"
+        ],
+        "extensions": "CORE07 and CORE08 extend the base context for core crouch and jump if supplied.",
+        "optional": false
+      },
+      {
+        "id": "imc.als.combat",
+        "asset": "/Game/ALS/Inputs/IMC_ALSCombat",
+        "owner_module": "OPT02",
+        "priority": 5,
+        "actions": [
+          "IA_Fire",
+          "IA_Reload"
+        ],
+        "registration_hook": "HOOK:InputContextRegistered",
+        "course_alternative": "Bind those two actions in imc.als at priority 0, with this context absent.",
+        "optional": true
+      }
+    ],
+    "gameplay_tags": [],
+    "hooks": [
+      {
+        "id": "HOOK:InputContextRegistered",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE02",
+          "CORE10",
+          "OPT02"
+        ],
+        "location": "BP_LyraCharacter.EventGraph, Add Mapping Context.Then",
+        "signature": "exec()",
+        "default_fallback": "Continue to the unarmed provider link.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:GroundMovementInput",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE10"
+        ],
+        "location": "BP_LyraCharacter.EventGraph, IA_Move.Triggered before both Add Movement Input calls",
+        "signature": "bool AllowsGroundMovement()",
+        "default_fallback": "true while ALS owns ground movement",
+        "optional": false
+      },
+      {
+        "id": "HOOK:EquipedGunChanged",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE02",
+          "CORE10"
+        ],
+        "location": "ABP_Base.EventGraph, Event Recieve Equiped Gun",
+        "signature": "exec(EquipedGun: E_Guns)",
+        "default_fallback": "Mirror the supplied enum. The Character selector remains authoritative.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:CharacterMovementPropertyAccess",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE02",
+          "CORE03",
+          "CORE04",
+          "CORE05",
+          "CORE06",
+          "CORE07",
+          "CORE08",
+          "CORE09"
+        ],
+        "location": "ABP_Base.GetCharacterMovement",
+        "signature": "CharacterMovementComponent? GetCharacterMovement()",
+        "default_fallback": "Unset reference if the owning movement component cannot cast.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ThreadSafeMovementUpdate",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE02",
+          "CORE03",
+          "CORE04",
+          "CORE05",
+          "CORE06",
+          "CORE08",
+          "CORE09"
+        ],
+        "location": "ABP_Base.BlueprintThreadSafeUpdateAnimation entry",
+        "signature": "exec(DeltaTime: float)",
+        "default_fallback": "Read only cached Property Access and AnimInstance-local state.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:BasePoseResult",
+        "producer": "CORE01",
+        "consumers": [
+          "CORE02",
+          "CORE06",
+          "CORE08",
+          "CORE09",
+          "CORE10"
+        ],
+        "location": "ABP_Base.AnimGraph, final Output Pose.Result",
+        "signature": "local Pose In",
+        "default_fallback": "Use the ALS host pose.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:GateSnapshot",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE03",
+          "CORE04",
+          "CORE05",
+          "CORE07",
+          "CORE08",
+          "CORE09"
+        ],
+        "location": "ABP_Base.GetCharacterStates, after setting IsGateChanged",
+        "signature": "read(CurrentGate: E_Gate, LastFrameGate: E_Gate, IsGateChanged: bool)",
+        "default_fallback": "Walking, Walking, false before first sample.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ApplyGateSettings",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE04",
+          "CORE05",
+          "CORE07",
+          "CORE10"
+        ],
+        "location": "BP_LyraCharacter.UpdateGate, DT_GunGates row dispatch and SetGateSettings",
+        "signature": "exec(Gate: E_Gate)",
+        "default_fallback": "Apply the exact profile/gait row. Failed lookup performs zero movement writes.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:LocomotionPose",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE04",
+          "CORE05",
+          "CORE06",
+          "CORE08",
+          "CORE09",
+          "CORE10",
+          "OPT02"
+        ],
+        "location": "ABP_Base.AnimGraph, LocomotionSM.Pose before host additive and inertializer",
+        "signature": "local Pose Out",
+        "default_fallback": "Host ground pose.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:IdleLayerPose",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE06",
+          "CORE07"
+        ],
+        "location": "LocomotionSM.Idle, IdleLayer linked pose",
+        "signature": "local Pose IdleLayer()",
+        "default_fallback": "Linked unarmed idle.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:CyclePose",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE03",
+          "CORE07",
+          "CORE08"
+        ],
+        "location": "LocomotionSM.Cycle, CycleLayer linked pose",
+        "signature": "local Pose CycleLayer()",
+        "default_fallback": "Linked standing cycle. Use the active profile provider.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:InertializedPose",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE06",
+          "CORE08",
+          "CORE09",
+          "CORE10"
+        ],
+        "location": "ABP_Base.AnimGraph, Inertialization input/output junction",
+        "signature": "local Pose In -> local Pose Out",
+        "default_fallback": "Single inertialization immediately downstream of the main pose producer.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ExternalTraversalPose",
+        "producer": "CORE10",
+        "consumers": [],
+        "location": "ABP_Base.AnimGraph, after combat overlay and core controls, before Output Pose",
+        "signature": "local Pose In -> local Pose Out",
+        "default_fallback": "Pass through the source pose with an inactive montage slot.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ExternalCombatPose",
+        "producer": "CORE10",
+        "consumers": [
+          "OPT02"
+        ],
+        "location": "ABP_Base.AnimGraph, after ALS local pose and before traversal slot",
+        "signature": "local Pose In -> local Pose Out",
+        "default_fallback": "Pass through the source pose with no combat owner.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:InitializeIdleLayer",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE10",
+          "OPT05"
+        ],
+        "location": "BP_LyraCharacter.BeginPlay, Link Anim Class Layers after local input registration",
+        "signature": "exec(Mesh, UnArmedLayerClass)",
+        "default_fallback": "Use ABP_UnArmed and apply Walking.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:SelectIdleLayerClass",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE03",
+          "CORE04",
+          "CORE05",
+          "CORE07",
+          "CORE10"
+        ],
+        "location": "BP_LyraCharacter.EventGraph, profile switch links on Mesh",
+        "signature": "exec(Profile: E_Guns)",
+        "default_fallback": "Resolve the corresponding CORE linked child, leave base Anim Class attached.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:AfterPoseProfileChanged",
+        "producer": "CORE02",
+        "consumers": [
+          "OPT01",
+          "OPT05"
+        ],
+        "location": "BP_LyraCharacter.EventGraph, after profile relink and UpdateGate",
+        "signature": "exec(Profile: E_Guns, Gate: E_Gate)",
+        "default_fallback": "No listener in bare CORE.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:GroundGaitRequest",
+        "producer": "CORE02",
+        "consumers": [
+          "CORE07",
+          "CORE10"
+        ],
+        "location": "BP_LyraCharacter, before UpdateGate and aim/crouch requests mutate ground state",
+        "signature": "bool AllowsGaitWrite(Gate: E_Gate)",
+        "default_fallback": "true while ALS owns movement tuning",
+        "optional": false
+      },
+      {
+        "id": "HOOK:OrientationDataUpdated",
+        "producer": "CORE03",
+        "consumers": [
+          "CORE04",
+          "CORE05",
+          "CORE06",
+          "CORE07"
+        ],
+        "location": "ABP_Base.UpdateOrientationData, existing velocity-angle and direction setters",
+        "signature": "read(VelocityLocomotionAngle, VelocityLocomotionDirection)",
+        "default_fallback": "Leave the last valid stored values until the next update.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ResolveCycleSequence",
+        "producer": "CORE03",
+        "consumers": [
+          "CORE07",
+          "CORE08"
+        ],
+        "location": "ABP_Layers.Cycle on Update, typed gate selector before inertial setter",
+        "signature": "AnimSequence ResolveCycle(E_Gate, E_LocomotionDirections)",
+        "default_fallback": "Use the compatible standing Walking bank for Crouching until CORE07.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ExistingDebugContinuation",
+        "producer": "CORE03",
+        "consumers": [
+          "CORE04"
+        ],
+        "location": "ABP_Base.Debug, after the current locomotion direction print",
+        "signature": "exec()",
+        "default_fallback": "Open exec continuation.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:GroundDistanceSample",
+        "producer": "CORE04",
+        "consumers": [
+          "CORE05",
+          "CORE07",
+          "CORE08"
+        ],
+        "location": "ABP_Base.GetLocationData, after DeltaLocation write",
+        "signature": "read(worldLocation: Vector, DeltaLocation: float)",
+        "default_fallback": "Zero displacement on first sample or ownership reset.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:SharedStopRule",
+        "producer": "CORE04",
+        "consumers": [
+          "CORE05",
+          "CORE07"
+        ],
+        "location": "ABP_Base.LocomotionSM, shared Stop transition predicate",
+        "signature": "bool ShouldStop()",
+        "default_fallback": "NOT IsAccelerating",
+        "optional": false
+      },
+      {
+        "id": "HOOK:StartLayerPose",
+        "producer": "CORE04",
+        "consumers": [
+          "CORE07",
+          "CORE08"
+        ],
+        "location": "LocomotionSM.Start, StartLayer linked pose",
+        "signature": "local Pose StartLayer()",
+        "default_fallback": "Linked standing start.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:StopLayerPose",
+        "producer": "CORE04",
+        "consumers": [
+          "CORE07",
+          "CORE08"
+        ],
+        "location": "LocomotionSM.Stop, StopLayer linked pose",
+        "signature": "local Pose StopLayer()",
+        "default_fallback": "Linked standing stop.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:AccelerationDebug",
+        "producer": "CORE04",
+        "consumers": [],
+        "location": "ABP_Base.Debug, after the prior direction print",
+        "signature": "exec(Acceleration2D: Vector)",
+        "default_fallback": "Development-only vector display.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:PivotLayerPose",
+        "producer": "CORE05",
+        "consumers": [
+          "CORE07"
+        ],
+        "location": "LocomotionSM.Pivot, PivotLayer linked pose and state relevance callback",
+        "signature": "local Pose PivotLayer()",
+        "default_fallback": "Linked standing pivot.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:PivotEvaluatorUpdate",
+        "producer": "CORE05",
+        "consumers": [
+          "CORE07"
+        ],
+        "location": "ABP_Layers.UpdatePivotAnims, shared by evaluator A and B",
+        "signature": "exec(Context: Anim Update Context, Node: Anim Node Reference)",
+        "default_fallback": "Negative dot matches braking distance. Nonnegative dot advances by traveled distance.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ExternalMovementOwnership",
+        "producer": "CORE10",
+        "consumers": [],
+        "location": "Character adapter, before any external MovementMode, collision or rotation writer",
+        "signature": "bool TryAcquireMovement(Owner), exec ReleaseMovement(Owner)",
+        "default_fallback": "ALS holds default ownership. Acquire/release on the game thread.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:ExternalMovementRestored",
+        "producer": "CORE10",
+        "consumers": [
+          "CORE02",
+          "CORE04",
+          "CORE05"
+        ],
+        "location": "Character adapter, after release and before ground input is accepted",
+        "signature": "exec(ExitMovementMode)",
+        "default_fallback": "Select exit mode, reapply active gait and refresh grounded animation history.",
+        "optional": false
+      },
+      {
+        "id": "HOOK:TurnStanceSelection",
+        "producer": "CORE06",
+        "consumers": [
+          "CORE07"
+        ],
+        "signature": "GetABPBase.CurrentGate: E_Gate -> selected standing/crouch AnimSequence",
+        "default_fallback": "Use the Unarmed bindings for the selected gait",
+        "location": "ABP_Layers.SelectTurnInPlaceAnimation at the CurrentGate selection",
+        "optional": false
+      },
+      {
+        "id": "HOOK:LandingGroundDistance",
+        "producer": "CORE08",
+        "consumers": [
+          "CORE08"
+        ],
+        "signature": "RecieveGroundDistance(IncomingGroundDistance: Float) -> GroundDistance in cm",
+        "default_fallback": "Retain the last stored value on trace miss (course literal)",
+        "location": "BP_LyraCharacter.EventGraph GroundDistance -> BPI_AnimationBlueprintInteraface.RecieveGroundDistance",
+        "optional": false
+      },
+      {
+        "id": "HOOK:AirborneState",
+        "producer": "CORE08",
+        "consumers": [
+          "CORE09",
+          "CORE10"
+        ],
+        "signature": "IsOnAir: Bool, IsJumping: Bool, IsFalling: Bool, TimeFalling: Float seconds",
+        "default_fallback": "Use native MovementMode and vertical velocity to publish the cache",
+        "location": "ABP_Base.GetCharacterStates after Then 2 airborne flags and Then 3 fall timer",
+        "optional": false
+      },
+      {
+        "id": "HOOK:LandingRecoveryAdditive",
+        "producer": "CORE08",
+        "consumers": [
+          "CORE09",
+          "CORE10"
+        ],
+        "signature": "JumpFallLandRecoveryAdditive() -> local additive PoseLink",
+        "default_fallback": "Additive identity",
+        "location": "ABP_Base.AnimGraph, JumpFallLandRecoveryAdditive linked pose to Apply Additive.Additive",
+        "optional": false
+      },
+      {
+        "id": "HOOK:AimOffsetPose",
+        "producer": "CORE09",
+        "consumers": [
+          "CORE10",
+          "OPT02"
+        ],
+        "signature": "AimOffset(InPose: PoseLink) -> local PoseLink",
+        "default_fallback": "InPose pass-through",
+        "location": "ABP_Base.AnimGraph, between LocomotionSM and Apply Additive.Base",
+        "optional": false
+      },
+      {
+        "id": "HOOK:FootPlacementComponentPose",
+        "producer": "CORE09",
+        "consumers": [
+          "CORE10",
+          "OPT01"
+        ],
+        "signature": "Component-space PoseLink -> Foot Placement -> Leg IK -> component-space PoseLink",
+        "default_fallback": "Use the component-space conversion of the Rotate Root Bone pose",
+        "location": "ABP_Base.AnimGraph, component-space input upstream of Foot Placement",
+        "optional": false
+      },
+      {
+        "id": "HOOK:AfterWeaponAttachmentChanged",
+        "owner_module": "OPT01",
+        "producer": "OPT01",
+        "consumers": [
+          "OPT05"
+        ],
+        "location": "Character.EventGraph common Change Weapon continuation after both attachments",
+        "signature": "exec() with current EquipedGun and both prop references",
+        "default_fallback": "End after both attachments.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:WeaponHandControlAlphas",
+        "owner_module": "OPT01",
+        "producer": "OPT01",
+        "consumers": [
+          "OPT02"
+        ],
+        "location": "AnimGraph component-space chain upstream of CORE09 Foot Placement",
+        "signature": "Float Alpha for Hand IK Retargeting, Copy Bone and both Two Bone IK nodes",
+        "default_fallback": "1.0 on a bound profile when OPT02 is absent.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:WeaponFireInputEligible",
+        "owner_module": "OPT02",
+        "producer": "OPT02",
+        "consumers": [
+          "OPT05"
+        ],
+        "location": "IA_Fire.Triggered after CurrentGate Walking or Crouching filter",
+        "signature": "exec() before Switch on E_Guns",
+        "default_fallback": "Switch on the current EquipedGun.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:BeforeWeaponFireCooldown",
+        "owner_module": "OPT02",
+        "producer": "OPT02",
+        "consumers": [
+          "OPT05"
+        ],
+        "location": "Pistol and Rifle CanFire true exec edges",
+        "signature": "exec(E_Guns Weapon) gating the matching cooldown",
+        "default_fallback": "Continue to Set CanFire false and the matching timer.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:WeaponFireCooldown",
+        "owner_module": "OPT02",
+        "producer": "OPT02",
+        "consumers": [
+          "OPT05"
+        ],
+        "location": "Character.EventGraph matching timer after shared CanFire is set false",
+        "signature": "exec(E_Guns Weapon) then paired fire playback",
+        "default_fallback": "Use PistolCanFire at 0.5 s or RifleCanFire at 0.2 s.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:AfterWeaponPropFire",
+        "owner_module": "OPT02",
+        "producer": "OPT02",
+        "consumers": [
+          "OPT03"
+        ],
+        "location": "Character.EventGraph immediately after prop fire Play Animation",
+        "signature": "exec(E_Guns Weapon, SkeletalMeshComponent Prop)",
+        "default_fallback": "End after prop playback.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:AfterWeaponFireTrace",
+        "owner_module": "OPT03",
+        "producer": "OPT03",
+        "consumers": [
+          "OPT04",
+          "OPT08"
+        ],
+        "location": "Character.EventGraph one Fire Line Trace output per accepted prop fire",
+        "signature": "exec(ImpactPoint: Vector, Normal: Vector, ImpactNormal: Vector, PhysMat: PhysicalMaterial?, HitActor: Actor?, IsHitSomething: Bool, Prop: SceneComponent)",
+        "default_fallback": "Call ImpactSound once with hit point, material and hit Boolean. A miss carries the computed end in ImpactPoint.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:WeaponReloadCommitted",
+        "owner_module": "OPT05",
+        "producer": "OPT05",
+        "consumers": [],
+        "location": "Character.EventGraph matching Montage On Completed after spare clip decrement and loaded ammo refill",
+        "signature": "exec(Weapon: E_Guns, BulletAmount: Float, ClipAmount: Float)",
+        "default_fallback": "Update the matching widget rows, set CanFire true and apply the weapon's aim visibility.",
+        "optional": true
+      },
+      {
+        "id": "HOOK:PlayerStatsUIReady",
+        "producer": "OPT06",
+        "consumers": [
+          "OPT06"
+        ],
+        "optional": true,
+        "signature": "UpdateHealthUI() -> UpdateShieldUI()",
+        "default_fallback": "Retain the host's default BeginPlay tail.",
+        "insertion_target": "Bound Character BeginPlay after the display components and any OPT05 widget visibility setup."
+      },
+      {
+        "id": "HOOK:KrakenWeaponHit",
+        "producer": "OPT08",
+        "consumers": [
+          "OPT08"
+        ],
+        "optional": true,
+        "signature": "Fire Line Trace hit payload: HitActor Actor, HitBoneName Name, ImpactPoint Vector",
+        "default_fallback": "The shooter keeps its existing trace signature and post-trace effects fanout.",
+        "insertion_target": "On each OPT03 Fire Line Trace path, before the single OPT04 effects Sequence when installed or the direct OPT03 Impact Sound continuation. A host may supply the same hit payload."
+      },
+      {
+        "id": "HOOK:KrakenFootPlacementTrace",
+        "producer": "OPT08",
+        "consumers": [
+          "OPT08"
+        ],
+        "optional": true,
+        "signature": "Simple Trace Channel = Camera and Complex Trace Channel = Camera on Foot Placement",
+        "default_fallback": "Use CORE09 profile defaults when the Kraken compatibility patch is omitted.",
+        "insertion_target": "Bound player ${ABP_ASSET} Foot Placement node, paired with the Kraken Mesh collision matrix."
+      },
+      {
+        "id": "HOOK:KrakenDemoPlayerDeath",
+        "producer": "OPT08",
+        "consumers": [
+          "OPT08"
+        ],
+        "optional": true,
+        "signature": "Read Health on Tick Sequence Then 2. If Health <= 0, open the current map by name.",
+        "default_fallback": "Use the host game's existing death policy.",
+        "insertion_target": "Standalone demo Character Tick only. Preserve existing Sequence outputs and keep the health UI free of travel calls."
+      }
+    ],
+    "interface_extensions": [
+      {
+        "id": "bpi.animation.weapon_contact_speed",
+        "extends": "bpi.animation",
+        "owner_module": "OPT03",
+        "implemented_on": "${ABP_ASSET}",
+        "methods": [
+          {
+            "name": "GetVelocity",
+            "inputs": [],
+            "outputs": [
+              {
+                "name": "Velocity",
+                "type": "Float",
+                "unit": "cm/s"
+              }
+            ]
+          }
+        ],
+        "meaning": "Magnitude of existing CharacterVelocity2D read from the active Anim Instance. The original core interface keeps its identity and owner.",
+        "optional": true
+      },
+      {
+        "id": "bpi.widgets.shield_extension",
+        "owner_module": "OPT06",
+        "optional": true,
+        "name": "BPI_Widgets",
+        "consumers": [
+          "OPT06"
+        ],
+        "merge_by": "interface name and method signature",
+        "methods": [
+          {
+            "name": "UpdateShield",
+            "inputs": [
+              {
+                "name": "Amount",
+                "type": "Float"
+              }
+            ],
+            "outputs": []
+          }
+        ],
+        "integration": "When OPT05 is present, extend its existing interface with UpdateShield and preserve its ammo methods.",
+        "extends": "bpi.weapon_widgets",
+        "standalone_asset": "/Game/UI/Interfaces/BPI_Widgets"
+      }
+    ],
+    "input_actions": [
+      {
+        "id": "input.weapon.fire",
+        "name": "IA_Fire",
+        "asset": "/Game/ALS/Inputs/InputActions/IA_Fire",
+        "owner_module": "OPT02",
+        "value_type": "Digital (bool)",
+        "key": "Left Mouse Button",
+        "event": "Triggered",
+        "triggers": [],
+        "modifiers": [],
+        "context": "imc.als.combat",
+        "course_context": "imc.als",
+        "optional": true
+      },
+      {
+        "id": "input.weapon.reload",
+        "name": "IA_Reload",
+        "asset": "/Game/ALS/Inputs/InputActions/IA_Reload",
+        "owner_module": "OPT02",
+        "value_type": "Digital (bool)",
+        "key": "R",
+        "event": "Started",
+        "triggers": [],
+        "modifiers": [],
+        "context": "imc.als.combat",
+        "course_context": "imc.als",
+        "optional": true
+      }
+    ],
+    "sockets": [
+      {
+        "id": "socket.weapon.pistol_stow",
+        "name": "PistolUnEquipe",
+        "owner_module": "OPT01",
+        "skeleton": "${SKELETON}",
+        "parent_bone": "${BONE_STOW_PISTOL}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.rifle_stow",
+        "name": "RifleUnEquipe",
+        "owner_module": "OPT01",
+        "skeleton": "${SKELETON}",
+        "parent_bone": "${BONE_STOW_RIFLE}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.equipped",
+        "name": "WeaponEquiped",
+        "owner_module": "OPT01",
+        "skeleton": "${SKELETON}",
+        "parent_bone": "${BONE_WEAPON_R}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.pistol.muzzle",
+        "name": "Muzzle",
+        "owner_module": "OPT04",
+        "skeleton": "${PISTOL_SKELETON}",
+        "parent_bone": "${WEAPON_ROOT_BONE}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.pistol.shell_eject",
+        "name": "ShellEject",
+        "owner_module": "OPT04",
+        "skeleton": "${PISTOL_SKELETON}",
+        "parent_bone": "${WEAPON_ROOT_BONE}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.pistol.widget",
+        "name": "Widget",
+        "owner_module": "OPT05",
+        "skeleton": "${PISTOL_SKELETON}",
+        "parent_bone": "${BONE_WEAPON_PROP_ROOT}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.rifle.muzzle",
+        "name": "Muzzle",
+        "owner_module": "OPT04",
+        "skeleton": "${RIFLE_SKELETON}",
+        "parent_bone": "${WEAPON_ROOT_BONE}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.rifle.shell_eject",
+        "name": "ShellEject",
+        "owner_module": "OPT04",
+        "skeleton": "${RIFLE_SKELETON}",
+        "parent_bone": "${WEAPON_ROOT_BONE}",
+        "optional": true
+      },
+      {
+        "id": "socket.weapon.rifle.widget",
+        "name": "Widget",
+        "owner_module": "OPT05",
+        "skeleton": "${RIFLE_SKELETON}",
+        "parent_bone": "${BONE_WEAPON_PROP_ROOT}",
+        "optional": true
+      }
+    ],
+    "physical_surfaces": [
+      {
+        "id": "surface.weapon.glass",
+        "owner_module": "OPT03",
+        "slot": "SurfaceType1",
+        "name": "Glass",
+        "physical_material": "opt21.physical_material.pm_glass",
+        "fallback": "Use Default for ordinary surfaces.",
+        "optional": true
+      }
+    ],
+    "collision_tweaks": [
+      {
+        "id": "collision.item_overlap",
+        "owner_module": "OPT06",
+        "optional": true,
+        "target": "BP_Item",
+        "pad_profile": "OverlapAll",
+        "pad_generate_overlap_events": true,
+        "trigger": "Capsule.BeginOverlap with receiving pawn",
+        "capsule_profile_evidence": "unobserved",
+        "fitting_rule": "Use a query overlap response that does not block the pawn. A valid row grants then destroys the item."
+      },
+      {
+        "id": "collision.road_center_decor",
+        "owner_module": "OPT07",
+        "optional": true,
+        "target": [
+          "SM_RockGroup01",
+          "SM_RockGroup02"
+        ],
+        "simple_primitives": 0,
+        "verification": "Walk through center decor in PIE without collision blockage."
+      },
+      {
+        "id": "collision.kraken_foot_placement",
+        "owner_module": "OPT08",
+        "optional": true,
+        "source_episode": 323,
+        "player": {
+          "upstream_module": "CORE09",
+          "target": "${ABP_ASSET}.AnimGraph.Foot Placement",
+          "course_asset": "ABP_Base",
+          "simple_trace_channel": "Camera",
+          "complex_trace_channel": "Camera",
+          "trace_enabled": true,
+          "preserve": [
+            "Is on Air -> Select Float -> Alpha",
+            "Foot Placement -> Leg IK"
+          ]
+        },
+        "kraken_mesh": {
+          "target": "BP_Kraken.Mesh",
+          "collision_enabled": "QueryOnly",
+          "object_type": "Pawn",
+          "generate_overlap_events": true,
+          "simulation_generates_hit_events": false,
+          "responses": {
+            "Visibility": "Block",
+            "Camera": "Ignore",
+            "Pawn": "Overlap",
+            "WorldStatic": "Block",
+            "WorldDynamic": "Block",
+            "PhysicsBody": "Block",
+            "Vehicle": "Block",
+            "Destructible": "Block"
+          },
+          "physical_material_override": "DefaultPhysicalMaterial"
+        },
+        "world": {
+          "walkable_floor_response_to_camera": "Block",
+          "spline_road": "If OPT07 is installed, validate the same floor response along the painted Landscape corridor. The spline supplies dressing placement; the walkable Landscape supplies grounding.",
+          "spline_road_evidence": "inferred"
+        },
+        "verification": "At ground level next to Kraken, neither foot lifts onto the mesh. A Visibility shot can still resolve a Kraken physics bone and pawn contact can still trigger mesh overlap."
+      }
+    ],
+    "data_contracts": [
+      {
+        "id": "data.road_sample_points",
+        "owner_module": "OPT07",
+        "optional": true,
+        "name": "PCGS_RoadSample.Points",
+        "attributes": {
+          "Mesh": "Static Mesh reference",
+          "Misc": "Int64",
+          "Tree": "Int64",
+          "BigRock": "Int64",
+          "Middle": "Int64",
+          "ActorIndex": "Point identifier",
+          "ParentIndex": "Parent identifier",
+          "HierarchyDepth": "Depth",
+          "RelativeTransform": "Transform",
+          "IgnoreParentRotation": "Flag",
+          "IgnoreParentScale": "Flag"
+        },
+        "membership": "A tag attribute greater than zero selects its branch. Unmatched points preserve the side strips.",
+        "processing": "Copy hierarchy per target, edit RelativeTransform per branch, merge, apply hierarchy, then select mesh by Mesh."
+      },
+      {
+        "id": "data.kraken.damage_numbers",
+        "owner_module": "OPT08",
+        "optional": true,
+        "name": "NS_DamageNumbers.User.DamageInfo",
+        "type": "Niagara Float4 Array",
+        "cardinality": 1,
+        "fields": [
+          "Impact World X",
+          "Impact World Y",
+          "Impact World Z",
+          "Rolled Damage"
+        ]
+      }
+    ]
+  },
+  "arbitration": {
+    "owned_character_properties": [
+      "CharacterMovementComponent.MaxWalkSpeed",
+      "CharacterMovementComponent.MaxWalkSpeedCrouched",
+      "CharacterMovementComponent.MaxAcceleration",
+      "CharacterMovementComponent.BrakingDecelerationWalking",
+      "CharacterMovementComponent.BrakingFrictionFactor",
+      "CharacterMovementComponent.BrakingFriction",
+      "CharacterMovementComponent.bUseSeparateBrakingFriction",
+      "default ground locomotion rotation requests",
+      "SpringArm.TargetArmLength",
+      "ALS linked layer class",
+      "CORE02 owns Character Movement gait tuning through UpdateGate, including Max Walk Speed Crouched for crouch rows.",
+      "CORE07 owns native crouch requests and the animation crouch edge. Character Movement resolves actual capsule stance.",
+      "CORE08 uses Character Movement for jump and falling. The animation host owns the IsOnAir cache and TimeFalling in seconds.",
+      "OPT01 owns the two prop attachment transforms and its component-space hand controls.",
+      "OPT02 owns the fire cooldown, optional action mappings, playback of the course Montages and pre-aim slot blend.",
+      "OPT05 writes CanFire at empty-ammo request, successful reload completion and weapon switch. It owns both ammo count triples and its panel visibility.",
+      "OPT06 owns player Health, Shiled and TempAmount, and updates ammo reserves using the existing OPT05 owners and widget interfaces.",
+      "OPT07 owns the placed level actors, Landscape paint and spline generation. The Character's movement and pose remain under its host.",
+      "OPT08 owns Kraken navigation, its blackboard and attack window. It optionally patches the bound player's foot trace channel and sends a health message to the player owner."
+    ],
+    "preempts_external_systems": [
+      "none with an acquired higher-priority movement lease"
+    ],
+    "yields_to_external_systems": [
+      "ue5_parkour_traversal with acquired lease",
+      "combat_full_body with acquired lease",
+      "death_or_ragdoll",
+      "hit_reaction_ragdoll",
+      "death",
+      "active_traversal_movement_owner"
+    ],
+    "restores_on_exit": [
+      "Remove transient addon warp targets and release temporary input locks.",
+      "Restore actual saved values for leased collision, rotation and movement settings.",
+      "Select valid walking or falling exit mode from the result and floor. Apply active DT_GunGates row after restoration.",
+      "Refresh ALS previous position and direction and then resume input.",
+      "Replay CORE02 UpdateGate(CurrentGate) after Link Anim Class Layers or when an external movement owner returns control to ALS.",
+      "Falling suppresses Foot Placement via IsOnAir. On ground contact the alpha returns to 1.0 and Leg IK remains at 1.0.",
+      "Disable the OPT02 consumer to restore all four OPT01 alphas to 1.0 and reconnect LocomotionSM directly to AimOffset.",
+      "Disable the OPT01 provider to feed the host component pose directly into Foot Placement.",
+      "Disable OPT05 to restore the OPT02 baseline fire and reload continuations. Keep the OPT01 attachment hook active.",
+      "An unpossessed pawn removes its optional priority 5 context from the previous local player."
+    ],
+    "priority_table": [
+      {
+        "priority": 100,
+        "owner": "death_or_ragdoll",
+        "activation": "Host reports death or ragdoll",
+        "writes": "Preempt active lease and block locomotion gameplay writes",
+        "pose": "Host death or ragdoll pose",
+        "input": "Block movement and combat actions",
+        "exit": "Host drives recovery or respawn"
+      },
+      {
+        "priority": 80,
+        "owner": "ue5_parkour_traversal",
+        "activation": "External traversal acquire succeeds",
+        "writes": "Exclusive temporary movement mode, rotation, collision and root-motion write access per adapter declaration",
+        "pose": "DefaultGroup.FullBody downstream of ALS and combat",
+        "input": "Traversal IMC priority 10. Block ALS move, gait and profile changes during active lease",
+        "exit": "Release on completed, interrupted, failed or cancelled action and route through restoration"
+      },
+      {
+        "priority": 50,
+        "owner": "combat_full_body",
+        "activation": "External combat requests full-body action and owns a lease",
+        "writes": "Only declared root-motion or rotation writes while lease is held",
+        "pose": "Exclusive full-body montage via same arbitration",
+        "input": "Combat IMC priority 5. Gate overlapping ALS actions per lock",
+        "exit": "Restore changed properties and reapply ALS gait on release"
+      },
+      {
+        "priority": 20,
+        "owner": "combat_upper_body",
+        "activation": "Combat is active without an exclusive full-body lease",
+        "writes": "Combat owns its state, montage and upper body only",
+        "pose": "DefaultGroup.UpperBody via layered bone blend",
+        "input": "Combat IMC priority 5. Gate only conflicting actions",
+        "exit": "Blend weight to zero and clear combat locks"
+      },
+      {
+        "priority": 0,
+        "owner": "ue5_als_locomotion",
+        "activation": "No higher priority claim",
+        "writes": "Character Movement tuning, input-driven movement and rotation requests, pose profile, camera aim",
+        "pose": "ABP_Base and ALI_Lyra",
+        "input": "IMC_ALS priority 0",
+        "exit": "Snapshot actual property values before a higher owner writes"
+      }
+    ],
+    "notes": [
+      "CORE06 modifies evaluated root yaw only. Character/controller continue to own actual actor and capsule yaw.",
+      "CORE08 EndInAir takes CycleAlias before IdleAlias when both ground exit rules pass. On new airborne state, recovery interruption outranks its automatic completion edge.",
+      "The leading recovery time is reset when JumpApex becomes relevant. Retain the final fall time after ground contact for the additive weight.",
+      "Aim preserves Crouching on both input edges. The character uses its active gait owner while linked animation reads the published gait.",
+      "Use the course Character placement for literal replay. An actor component or equivalent adapter may own optional state while the Character supplies the selected profile, active props, input and callbacks.",
+      "Add OPT01 and OPT05 as consumers of existing HOOK:AfterPoseProfileChanged. Add OPT01 to HOOK:FootPlacementComponentPose, OPT02 to HOOK:InputContextRegistered and HOOK:AimOffsetPose, and OPT05 to HOOK:InitializeIdleLayer. Preserve existing CORE owners, signatures and fallbacks.",
+      "With OPT05 enabled, the sole shared switch path is UpdateGate, CanFire true, ChangeWeapon, hide RifleWidget, hide PistolWidget, ProccessWidget.",
+      "Same-group ALS Montages share character playback arbitration. The course commits ammo only on successful completion and no movement state is acquired. Adapters with interruption support may re-evaluate their own active weapon and UI without committing interrupted reloads."
+    ],
+    "rules": [
+      {
+        "owner_module": "OPT06",
+        "event": "DecreaseHealth",
+        "priority": "Shield before health",
+        "ordering": [
+          "Cache damage minus Shiled on overflow",
+          "Zero Shiled",
+          "Publish shield",
+          "Floor remaining Health at zero",
+          "Publish health"
+        ]
+      },
+      {
+        "owner_module": "OPT08",
+        "event": "Lethal enemy hit",
+        "priority": "Death before damage presentation",
+        "ordering": [
+          "Set Health to 0",
+          "Play held death montage",
+          "Set IsKrakenDead on the immediate montage output",
+          "Publish enemy health",
+          "Emit damage number",
+          "Process target latch"
+        ],
+        "scope": "The Blackboard condition aborts Move To (Self). The demonstrated behavior tree does not globally abort sibling waits or task dispatch."
+      },
+      {
+        "owner_module": "OPT08",
+        "event": "Attack",
+        "priority": "Montage-window overlap limit",
+        "ordering": [
+          "Reset DamageAmount",
+          "Open window",
+          "Message at most three qualifying overlaps",
+          "Close on montage completion"
+        ],
+        "scope": "The observed course uses On Completed for cleanup. On Interrupted and On Blend Out have no closure wire."
+      }
+    ]
+  },
+  "cross_course_adapter_notes": [
+    "Read both repositories' contracts. On BP_LyraCharacter attach the external traversal component such as AC_ParkourTraversal from ue5_parkour_traversal. Add MotionWarpingComponent when the addon declares it. Retain one CharacterMovementComponent, one mesh, ABP_Base as main Anim Class, and the ALS ALI_Lyra provider.",
+    "Install IMC_ALS at priority 0, the external traversal context at 10 and a combat context at 5 when present. Resolve same-key consuming mappings and gate actions explicitly. A successful traversal request must acquire the movement lease before any mode, collision, rotation or warp-target mutation.",
+    "Keep the core pose order, then blend the optional UpperBody slot over the ALS pose from the profile upper-body branch. Place the traversal DefaultGroup.FullBody slot after that blend. Set Root Motion from Montages Only on the host and use a profile-compatible montage, matching slot and addon-defined Motion Warping target names.",
+    "While traversal owns movement, suppress ALS GroundMovementInput, GroundGaitRequest and linked profile relinks, and suppress combat action start or blending per arbitration. Keep the animation update sampling current owner state. A denied traversal attempt leaves ALS running.",
+    "On success, interruption, abort or end play release once. Remove transient warp targets, restore captured collision, rotation and other leased properties, choose the correct exit movement mode from the result and current floor, and reapply the stored ALS gait. Refresh location and orientation history before re-enabling ALS inputs.",
+    "Combat consumes AfterPoseProfileChanged for attachments and its own input context for actions. It must not write E_Gate, relink the ALS provider or seize movement from a higher-priority owner without going through the adapter.",
+    "Leave gait publication and MovementMode single-owner. When an external mode claims locomotion, gate ALS input and publish a coherent airborne snapshot before the AnimBP evaluates. Reapply the active gait on handoff.",
+    "Preserve the local pose sequence AimOffset, recovery additive, Inertialization and Rotate Root Bone. Controls that need component space feed the Foot Placement seam and return through the host conversion.",
+    "Dependency edges: OPT01 uses CORE01, CORE02, CORE06 and CORE09. OPT02 uses CORE01, CORE02, CORE07, CORE09, CORE10 and OPT01. OPT03 uses existing CORE host and contact assets plus OPT01 and OPT02. OPT04 uses OPT01 through OPT03. OPT05 uses the CORE host and OPT01 and OPT02. OPT05 can preserve OPT03 and OPT04 handlers when present.",
+    "Keep DefaultGroup.UpperBody and DefaultGroup.FullBody on the existing CORE10 tail. In the composed profile bind COMBAT_RELOAD_SLOT to ALS.CourseReloadUpperBody. In the literal course profile bind it to ALS.UpperBody. Always bind the pre-aim Slot node and both reload Montages to the same resolved name.",
+    "Register only one mapping per optional action. Use the shared CORE context only in the course replay binding. Equip and aim selection remain CORE-owned.",
+    "When assembling the global catalog, add optional module users to the CORE asset entries named in the five modules. Keep those packages CORE-owned and optional false.",
+    "Merge new interface arrays by id and retain the existing CORE contract ownership. Add the optional hook declarations to the consolidated execution protocol.",
+    "Forward BPI_Character events to one host stats adapter and publish UI values after writes. Route clip events to the host's existing ammo owner. Only the demo integration opens a map at zero player health.",
+    "Generate OPT07 from level actors and typed metadata. Set Jungle, Misc, Tree, BigRock and Middle in Actor Tags.",
+    "Feed the Kraken's weapon hook from host traces, and adapt the player class or eligibility gate in both proximity and damage aggro. Keep the mesh's two query responses paired with the player's foot-placement channel."
+  ]
+}
